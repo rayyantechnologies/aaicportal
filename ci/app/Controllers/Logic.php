@@ -485,6 +485,7 @@ class Logic extends BaseController
         $schOpened = $variables->where('name', 'schoolOpened')->find()[0]['value'];
         $schResume = $variables->where('name', 'schoolResume')->find()[0]['value'];
         $schFees = $variables->where('name', 'schoolFees')->find()[0]['value'];
+        $ReportSheet = $variables->where('name', 'ReportSheet')->find()[0]['value'];
 
         $stuu = $Broadsheet->where($where3)->find();
         $vstuu = $Indiv->where('class',$clss)->where('session',$s)->where('term',$t)->find();
@@ -507,7 +508,7 @@ class Logic extends BaseController
 
         $data = [
             'studs'=>$tstt,
-            'vars'=>['nic'=>$noInClass,'schOpened'=>$schOpened,'schResume'=>$schResume,'schFees'=>$schFees]
+            'vars'=>['nic'=>$noInClass,'schOpened'=>$schOpened,'schResume'=>$schResume,'schFees'=>$schFees, 'ReportSheet'=>$ReportSheet]
         ];
 
 
@@ -525,7 +526,7 @@ class Logic extends BaseController
         $s = $variables->where('name','session')->first()['value'];
         $st = $s.$t;
 
-        $stud = $students->where('class','JS1')->orWhere('class','JS2')->orWhere('class','JS3')->find();
+        $stud = $students->where('class','JS1')->orWhere('class','JS2')->orWhere('class','JS3')->orWhere('class','SS1')->find();
 
         $data = [
             'studs'=>$stud,
