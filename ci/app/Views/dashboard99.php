@@ -16,6 +16,21 @@
             <div class="col-sm-12 h-100">
                 <div class="card b-l-primary">
                     <div class="card-header">
+                        <h5>Automation & AI</h5>
+                    </div>
+                    <div class="card-body">
+                        <a href="<?=base_url('term')?>" class="btn btn-primary">Academic Calendar</a>
+                        <a href="<?=base_url('school')?>" class="btn btn-secondary">School Setup</a>
+                        <a href="<?=base_url('import')?>" class="btn btn-secondary">AI Data Import</a>
+                        <a href="<?=base_url('comments')?>" class="btn btn-secondary">Comment Studio</a>
+                        <a href="<?=base_url('export')?>" class="btn btn-secondary">Export Data</a>
+                        <a href="<?=base_url('settings')?>" class="btn btn-outline-secondary">AI Settings</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-12 h-100">
+                <div class="card b-l-primary">
+                    <div class="card-header">
                         <h5>Statistics</h5>
                     </div>
                     <div class="card-body">

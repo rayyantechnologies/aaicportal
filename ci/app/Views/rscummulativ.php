@@ -48,7 +48,7 @@
             </div>
             
         </header>
-        <?php if($stud['class'] == 'SS1'): ?>
+        <?php if(isSeniorClass($stud['class'])): ?>
         <main>
             <table class="table table-sm table-bordered">
                 <thead class="">
@@ -582,8 +582,14 @@
         </main>
         <?php endif; ?>
         <footer>
-            <p class="comment">Teacher's Comment: </p>
-            <b><?=$stud['comment']?></b>
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; margin-right: 20px; margin-left: 20px;">
+                <div>
+                    <p class="comment">Teacher's Comment: </p>
+                    <b><?=$stud['comment']?></b>
+                </div>
+                </div>
+                <img src="<?=base_url()?>/assets/stamp.png" alt="Stamp" style="width: 180px; height: auto; position: absolute; bottom: 0; right: 0; transform: rotate(-15deg);">
+            
         </footer>
     </div>
     <?php endforeach; ?>

@@ -55,8 +55,14 @@
                     <h3 class="card-title pt-3 pl-3">Actions</h3>
                     <div class="card-body">
                         <ul class="list-group">
-                            <li id="addstudent" role="tablist" class="list-group-item"> <a data-toggle="collapse" data-parent="#addstudent" href="#Form">...---...</a> </li>
+                            <li id="addstudent" role="tablist" class="list-group-item"> <a data-toggle="collapse" data-parent="#addstudent" href="#Form">Click a score to edit it inline</a> </li>
                         </ul>
+                        <hr>
+                        <p class="small text-muted">Newly onboarded students may not appear here until the current broadsheet is refreshed.</p>
+                        <form action="<?= base_url('term/sync') ?>" method="post">
+                            <button class="btn btn-success btn-sm w-100">Sync new students into this sheet</button>
+                        </form>
+                        <a href="<?= base_url('term') ?>" class="btn btn-outline-secondary btn-sm w-100 mt-2">Academic Calendar</a>
                     </div>
                 </div>
             </div>
@@ -70,9 +76,11 @@
                         $('#<?= 'scoreboard' . $skey . $ckey ?>').Tabledit({
                             url: '<?= base_url('updatescore') ?>',
                             inputClass: 'size',
-                            editButton: false,
+                            editButton: true,
                             deleteButton: false,
                             hideIdentifier: true,
+                            saveButton: true,
+                            autoFocus: false,
                             columns: {
                                 identifier: [0, 'id'],
                                 editable: [
@@ -80,11 +88,6 @@
                                     [4, '<?= $cls . '-' . $subject['scd'] . '_' ?>Project'],
                                     [5, '<?= $cls . '-' . $subject['scd'] . '_' ?>Exam']
                                 ]
-                            },
-                            onAjax: function(action, serialize) {
-                                console.log('onAjax(action, serialize)');
-                                console.log(action);
-                                console.log(serialize);
                             }
                         });
                     <?php endforeach; ?>

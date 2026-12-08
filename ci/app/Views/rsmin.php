@@ -44,7 +44,7 @@ function term($t) {
             </div>
 
         </header>
-        <?php if($stud['class'] == 'SS1'): ?>
+        <?php if(isSeniorClass($stud['class'])): ?>
         <main>
             <table class="table table-sm table-bordered">
                 <thead class="">

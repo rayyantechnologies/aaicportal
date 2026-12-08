@@ -10,6 +10,7 @@
                     <div class="card-body">
                     <a href="<?=base_url('lesson')?>" class="btn btn-secondary">Lesson Plan</a>
                     <a href="<?=base_url('broadsheet')?>" class="btn btn-primary">Update Scores</a>
+                    <a href="<?=base_url('comments')?>" class="btn btn-secondary">Comment Studio</a>
                     <!-- <button type="button" class="btn btn-primary">Secondary Button</button> -->
                     </div>
                 </div>

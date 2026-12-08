@@ -80,6 +80,35 @@ $routes->get('/register', 'Logic::register');
 $routes->post('/login', 'Logic::postlogin');
 $routes->post('/register', 'Logic::postregister');
 
+// --------------------------------------------------------------------
+// Academic automation, AI assistance and exports
+// --------------------------------------------------------------------
+$routes->get('/school', 'Manage::school');
+$routes->post('/school/class', 'Manage::saveClass');
+$routes->post('/school/subjects', 'Manage::saveSubjects');
+$routes->post('/school/subject', 'Manage::addSubject');
+$routes->post('/school/repair', 'Manage::repairSchema');
+
+$routes->get('/term', 'Manage::term');
+$routes->post('/term/advance', 'Manage::advance');
+$routes->post('/term/sync', 'Manage::sync');
+$routes->post('/term/promote', 'Manage::promote');
+
+$routes->get('/import', 'Assistant::import');
+$routes->post('/import/analyze', 'Assistant::analyze');
+$routes->post('/import/commit', 'Assistant::commitImport');
+
+$routes->get('/comments', 'Assistant::comments');
+$routes->post('/comments/generate', 'Assistant::generateComments');
+$routes->post('/comments/save', 'Assistant::saveComments');
+
+$routes->get('/settings', 'Assistant::settings');
+$routes->post('/settings', 'Assistant::saveSettings');
+$routes->post('/settings/test', 'Assistant::testSettings');
+
+$routes->get('/export', 'Export::index');
+$routes->get('/export/download', 'Export::download');
+
 $routes->post('/setup', 'Logic::postsetup');
 $routes->get('/whm', 'Logic::whm');
 

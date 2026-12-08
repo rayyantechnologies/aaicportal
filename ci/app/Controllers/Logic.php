@@ -117,6 +117,13 @@ class Logic extends BaseController
 
             $res = $students->update($incoming['id'], $incoming);
             if ($res) {
+                try {
+                    $school = new \App\Libraries\School();
+                    $school->ensureStudentSheetRow($incoming);
+                    $school->recalcNic();
+                } catch (\Throwable $e) {
+                    // A sync problem must not hide a successful student update.
+                }
                 $this->msg('Student Updated');
             } else {
                 $this->msg('Student fail to Update');
@@ -331,11 +338,22 @@ class Logic extends BaseController
 	{
 		$incoming = $this->request->getPost();
 		$Indiv = new \App\Models\Indiv();
-		$res = $Indiv->insert($incoming);
+
+        $existing = $Indiv->where('students_id', $incoming['students_id'] ?? 0)
+            ->where('session', $incoming['session'] ?? '')
+            ->where('term', $incoming['term'] ?? '')
+            ->first();
+
+        if ($existing) {
+            $res = $Indiv->update($existing['id'], $incoming);
+        } else {
+            $res = $Indiv->insert($incoming);
+        }
+
 		if ($res) {
-			$this->msg('Student Termly data Added');
+			$this->msg('Student Termly data saved');
 		} else {
-			$this->msg('Student Termly data fail to Add');
+			$this->msg('Student Termly data fail to save');
 		}
 	}
 
@@ -344,9 +362,42 @@ class Logic extends BaseController
        if ($this->session->logged_in == TRUE) {
     		$incoming = $this->request->getPost();
     		$students = new \App\Models\Students();
+            $school = new \App\Libraries\School();
+
+            $adm = (int) ($incoming['adm'] ?? 0);
+            $exists = $school->db()->table('students')
+                ->where('adm', $adm)
+                ->where('deleted_at IS NULL', null, false)
+                ->countAllResults();
+
+            if ($adm <= 0) {
+                $this->msg('Enter a valid admission number.');
+                return;
+            }
+
+            if ($exists) {
+                $this->msg('That admission number already exists. Edit the existing student instead.');
+                return;
+            }
+
+            $class = trim((string) ($incoming['class'] ?? ''));
+            if ($class !== '' && ! in_array($class, $school->classes(), true)) {
+                try {
+                    $school->addClass($class);
+                } catch (\Throwable $e) {
+                    // Keep the canonical class if the supplied label is malformed.
+                }
+            }
+
     		$res = $students->insert($incoming);
     		if ($res) {
-    			$this->msg('Student Added');
+                try {
+                    $school->ensureStudentSheetRow($incoming);
+                    $school->recalcNic();
+                } catch (\Throwable $e) {
+                    // The student is saved; sync can be retried from the term page.
+                }
+    			$this->msg('Student Added and added to the current broadsheet.');
     		} else {
     			$this->msg('Student fail to Add');
     		}
@@ -357,14 +408,11 @@ class Logic extends BaseController
 
 	public function broadsheet()
 	{
-		$variables = new \App\Models\Variables();
-		$Subjects = new \App\Models\Subjects();
-		$classes = explode(',', $variables->where('name', 'classes')->find()[0]['value']);
-		$subjects = explode(',', $variables->where('name', 'subjects')->find()[0]['value']);
+		$school = new \App\Libraries\School();
+		$classes = $school->classes();
 		$subjFull = [];
-		foreach ($subjects as $key => $subj) {
-			$subjFull[$key]['s'] = $Subjects->where('subject_code', $subj)->find()[0]['subject'];
-			$subjFull[$key]['scd'] = $subj;
+		foreach ($school->subjectOptions() as $option) {
+			$subjFull[] = ['s' => $option['name'], 'scd' => $option['code']];
 		}
 
 		echo view('template/header');
@@ -526,7 +574,12 @@ class Logic extends BaseController
         $s = $variables->where('name','session')->first()['value'];
         $st = $s.$t;
 
-        $stud = $students->where('class','JS1')->orWhere('class','JS2')->orWhere('class','JS3')->orWhere('class','SS1')->find();
+        $classes = explode(',', (string) $variables->where('name', 'classes')->find()[0]['value']);
+        $classes = array_values(array_filter(array_map('trim', $classes), static function ($class) {
+            return $class !== '' && ! in_array(strtolower($class), ['leaver', 'left'], true);
+        }));
+
+        $stud = $classes ? $students->whereIn('class', $classes)->find() : [];
 
         $data = [
             'studs'=>$stud,
@@ -638,28 +691,62 @@ class Logic extends BaseController
 
 	public function updatescore()
 	{
-        $session = session();
-		$Broadsheet = new \App\Models\Broadsheet();
-		$variables = new \App\Models\Variables();
-		$classes = explode(',', $variables->where('name', 'classes')->find()[0]['value']);
-		$score_styles = explode(',', $variables->where('name', 'score_style')->find()[0]['value']);
+        if ($this->session->logged_in != TRUE) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Not logged in']);
+        }
 
+		$Broadsheet = new \App\Models\Broadsheet();
 		$incoming = $this->request->getPost();
-		$id = $incoming['id'];
-		$action = $incoming['action'];
-        $data = '';
-        foreach($classes as $class){
-            foreach($score_styles as $ss){
-	            if(isset($incoming[$class.'-'.$session->subject_code.'_'.$ss])){
-	                $data = $class.'-'.$session->subject_code.'_'.$ss.' '. $incoming[$class.'-'.$session->subject_code.'_'.$ss];
-	            }
-	        }
-		}
-		// $data = $incoming[1];
-		$column = explode('-', explode(' ', $data)[0])[1];
-		$value = explode(' ', $data)[1];
+
+        $id = (int) ($incoming['id'] ?? 0);
+        if ($id <= 0) {
+            return $this->response->setStatusCode(400)->setJSON(['success' => false, 'message' => 'Missing score id']);
+        }
+
+        $row = $Broadsheet->find($id);
+        if (! $row) {
+            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Score row not found']);
+        }
+
+        $column = null;
+        $value = 0;
+
+        // Tabledit sends fields such as "JS1-en_CAT". Accept any class prefix
+        // and validate the subject/column against the broadsheet schema.
+        foreach ($incoming as $key => $raw) {
+            if (preg_match('/^[^-]+-([a-z][a-z0-9]{0,9})_(cat|project|exam)$/i', (string) $key, $m)) {
+                $part = strtolower($m[2]);
+                $column = strtolower($m[1]) . '_' . $part;
+                $value = (int) $raw;
+
+                if ($part === 'cat') {
+                    $value = max(0, min(30, $value));
+                } elseif ($part === 'project') {
+                    $value = max(0, min(10, $value));
+                } else {
+                    $value = max(0, min(60, $value));
+                }
+                break;
+            }
+        }
+
+        if ($column === null) {
+            return $this->response->setStatusCode(400)->setJSON(['success' => false, 'message' => 'No editable score field was supplied']);
+        }
+
+        $columns = (new \App\Libraries\School())->broadsheetColumns();
+        if (! in_array($column, $columns, true)) {
+            return $this->response->setStatusCode(400)->setJSON(['success' => false, 'message' => 'Unknown score column']);
+        }
+
 		$res = $Broadsheet->update($id, [$column => $value]);
-		var_dump($id,$action,$data,$res,$value,$column);
+
+        return $this->response->setJSON([
+            'success' => (bool) $res,
+            'id'      => $id,
+            'column'  => $column,
+            'value'   => $value,
+        ]);
 	}
 
     public function updateVars()
@@ -919,26 +1006,30 @@ class Logic extends BaseController
 
     public function newTerm()
     {
-        // create a private function to increment term in respect to session
-        $rs = $this->termIncr();
+        $school = new \App\Libraries\School();
 
-        $this->backupDB('broadsheet');
-        $this->backupDB('indiv_students');
-
-        // $db = \Config\Database::connect();
-        // $query = $db->query('TRUNCATE TABLE broadsheet');
-        // $query = $db->query('TRUNCATE TABLE indiv_students');
-
-        $this->populateBroadsheet();
-
-        echo('Done');
+        try {
+            $result = $school->advanceTerm(true, true);
+            echo 'Academic calendar moved to ' . htmlspecialchars($school->sessionLabel($result['new_session']))
+                . ' term ' . (int) $result['new_term'] . '. '
+                . 'Broadsheet added ' . (int) $result['synced']['added'] . ' student(s).';
+        } catch (\Throwable $e) {
+            echo 'Could not advance term: ' . htmlspecialchars($e->getMessage());
+        }
     }
 
     
     public function newSheet()
     {
-        $this->populateBroadsheet();
-        echo('Done Populating Sheet');
+        $school = new \App\Libraries\School();
+
+        try {
+            $result = $school->syncBroadsheet();
+            echo 'Done Populating Sheet for ' . htmlspecialchars($result['sessionterm'])
+                . ': ' . (int) $result['added'] . ' added, ' . (int) $result['updated'] . ' updated.';
+        } catch (\Throwable $e) {
+            echo 'Could not populate sheet: ' . htmlspecialchars($e->getMessage());
+        }
     }
 
 

@@ -106,4 +106,17 @@ function genRemarkPer($percentage)
 	}
 }
 
+/**
+ * Senior classes get the senior report layout. New senior classes such as
+ * SS2/SS3 are covered automatically instead of falling through to the
+ * junior template.
+ */
+function isSeniorClass($class)
+{
+	$class = strtoupper(trim((string) $class));
+
+	return strpos($class, 'SS') === 0;
+}
+
+
 ?>

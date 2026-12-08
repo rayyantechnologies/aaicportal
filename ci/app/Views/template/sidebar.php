@@ -23,6 +23,12 @@
                                         <h6>General </h6>
                                     </div>
                                 </li>
+                                <?php if ((int) session('level') === 99): ?>
+                                <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('school')?>"><i
+                                            data-feather="settings"></i><span>School Setup</span></a></li>
+                                <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('term')?>"><i
+                                            data-feather="calendar"></i><span>Academic Calendar</span></a></li>
+                                <?php endif; ?>
                                 <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('lesson')?>"><i
                                             data-feather="grid"></i><span>Lesson Plan</span></a></li>
                                 <li class="sidebar-main-title">
@@ -36,10 +42,20 @@
                                             data-feather="user"></i><span>Termly Student Update</span></a></li>
                                 <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('broadsheet')?>"><i
                                             data-feather="grid"></i><span>Score-Sheet</span></a></li>
+                                <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('comments')?>"><i
+                                            data-feather="edit-3"></i><span>Comment Studio</span></a></li>
                                 <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('reportsheet')?>"><i
                                             data-feather="grid"></i><span>Report-Sheet</span></a></li>
                                 <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('creportsheet')?>"><i
                                             data-feather="grid"></i><span>Cummulative Report-Sheet</span></a></li>
+                                <?php if ((int) session('level') === 99): ?>
+                                <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('import')?>"><i
+                                            data-feather="upload-cloud"></i><span>AI Data Import</span></a></li>
+                                <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('export')?>"><i
+                                            data-feather="download"></i><span>Data Export</span></a></li>
+                                <li class="dropdown"><a class="nav-link menu-title link-nav" href="<?=base_url('settings')?>"><i
+                                            data-feather="cpu"></i><span>AI Settings</span></a></li>
+                                <?php endif; ?>
                             </ul>
                         </div>
                         <div class="right-arrow" id="right-arrow"><i data-feather="arrow-right"></i></div>
