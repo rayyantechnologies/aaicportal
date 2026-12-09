@@ -73,6 +73,9 @@ $routes->get('/ireportsheet', 'Live::indivreportsheet');
 
 $routes->get('/editscoresheet', 'Logic::editscoresheet');
 $routes->post('/updatescore', 'Logic::updatescore');
+$routes->post('/scores/save', 'Scores::save');
+$routes->post('/scores/batch', 'Scores::saveBatch');
+$routes->post('/scores/student', 'Scores::addStudent');
 
 $routes->get('/login', 'Logic::login');
 $routes->get('/logout', 'Logic::logout');

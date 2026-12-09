@@ -652,34 +652,51 @@ class Logic extends BaseController
 
 	public function editscoresheet()
 	{
-		$variables = new \App\Models\Variables();
-		$Broadsheet = new \App\Models\Broadsheet();
-		$students = new \App\Models\Students();
-		
-		$t = $variables->where('name','term')->first()['value'];
-		$s = $variables->where('name','session')->first()['value'];
-		$st = $s.$t;
-
-		$stud = [];
-
-		$classes = explode(',', $variables->where('name', 'classes')->find()[0]['value']);
-		foreach ($classes as $cls) {
-			$stud[$cls] = $Broadsheet->where(['sessionterm'=>$st, 'class' => $cls])->find();
+		if ($this->session->logged_in != TRUE) {
+			return redirect()->to(base_url());
 		}
 
-		$incoming = explode(',', $this->request->getGet('subj'));
+		$school = new \App\Libraries\School();
+		$Broadsheet = new \App\Models\Broadsheet();
+
+		$raw = trim((string) $this->request->getGet('subj'));
+		$parts = explode(',', $raw, 2);
+		$code = strtolower(trim($parts[0] ?? ''));
+		$name = trim($parts[1] ?? '') ?: $school->subjectName($code);
+
+		if ($code === '' || ! in_array($code, $school->subjects(), true)
+			|| ! in_array($code . '_cat', $school->broadsheetColumns(), true)) {
+			session()->setFlashdata('error', 'Choose a valid subject before opening the score sheet.');
+
+			return redirect()->to(base_url('broadsheet'));
+		}
+
+		$st = $school->sessionTerm();
+		$classes = $school->classes();
+		$counts = $school->classCounts();
+		$stud = [];
+
+		foreach ($classes as $cls) {
+			$stud[$cls] = $Broadsheet->where(['sessionterm' => $st, 'class' => $cls])
+				->orderBy('name', 'ASC')
+				->find();
+		}
+
 		$data = [
-			'subjects' => [['s' => $incoming[1], 'scd' => $incoming[0]]], 
-			'classes' => $classes,
-			'list' => $stud
+			'subjects'    => [['s' => $name, 'scd' => $code]],
+			'classes'     => $classes,
+			'classCounts' => $counts,
+			'list'        => $stud,
+			'subject'     => ['code' => $code, 'name' => $name],
+			'sessionterm' => $st,
+			'session'     => $school->sessionLabel($school->currentSession()),
+			'term'        => $school->currentTerm(),
 		];
-        $ses_data = [
-            'subject' => $incoming[1],
-            'subject_code' => $incoming[0]
-        ];
-        $session = session();
-        $session->set($ses_data);
-		// $Broadsheet->insert(['id'=>3,'mt'=>35]);
+
+		session()->set([
+			'subject'      => $name,
+			'subject_code' => $code,
+		]);
 
 		echo view('template/header');
 		echo view('template/navbar');
